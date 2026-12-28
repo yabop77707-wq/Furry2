@@ -19,6 +19,7 @@ class CityRenderer : GLSurfaceView.Renderer {
     private val buildings = mutableListOf<Building>()
     private val debris = mutableListOf<Debris>()
     @Volatile private var score = 0
+    private var wave = 1
     var onScoreChanged: ((Int) -> Unit)? = null
     private var hitFlash = 0f
     private var program = 0
@@ -55,16 +56,24 @@ class CityRenderer : GLSurfaceView.Renderer {
         val generated = makeSphere(14, 18)
         sphere = buffer(generated.first)
         sphereCount = generated.second
+        populateCity()
+    }
+
+    private fun populateCity() {
         buildings.clear()
         val colors = arrayOf(
             floatArrayOf(0.94f,0.42f,0.28f,1f), floatArrayOf(0.96f,0.72f,0.25f,1f),
-            floatArrayOf(0.36f,0.65f,0.88f,1f), floatArrayOf(0.66f,0.48f,0.82f,1f)
+            floatArrayOf(0.36f,0.65f,0.88f,1f), floatArrayOf(0.66f,0.48f,0.82f,1f),
+            floatArrayOf(0.38f,0.76f,0.66f,1f), floatArrayOf(0.84f,0.58f,0.40f,1f)
         )
-        for (x in -2..2) for (z in -2..2) {
+        for (x in -3..3) for (z in -3..3) {
             if (x == 0 && z == 0) continue
-            val h = 1.8f + ((x * 7 + z * 11 + 50) % 5) * 0.55f
-            buildings.add(Building(x * 3.1f, z * 3.1f, h, colors[(x*x+z*z+x+z).absoluteValue % colors.size]))
+            val seed = (x * 17 + z * 29 + wave * 13 + 500).absoluteValue
+            val h = 1.7f + (seed % 6) * 0.48f
+            val hp = 2 + (wave - 1) / 2
+            buildings.add(Building(x * 3.1f, z * 3.1f, h, colors[seed % colors.size], hp))
         }
+    }
     }
 
     override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
@@ -82,7 +91,7 @@ class CityRenderer : GLSurfaceView.Renderer {
                 hit.hp -= 1
                 hitFlash = 0.22f
                 if (!hit.alive) {
-                    score += 100
+                    score += 100 * wave
                     onScoreChanged?.invoke(score)
                     repeat(18) {
                         val a = it * 2.399f
@@ -90,6 +99,12 @@ class CityRenderer : GLSurfaceView.Renderer {
                             cos(a) * (1.2f + (it % 3)), 2.0f + (it % 4) * 0.7f,
                             sin(a) * (1.2f + (it % 4)), 0.18f + (it % 3) * 0.12f,
                             hit.tint.copyOf()))
+                    }
+                    if (buildings.none { it.alive }) {
+                        wave += 1
+                        score += 500 * wave
+                        onScoreChanged?.invoke(score)
+                        populateCity()
                     }
                 }
             }
