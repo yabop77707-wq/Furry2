@@ -17,6 +17,9 @@ class CityRenderer : GLSurfaceView.Renderer {
     private var playerX = 0f
     private var playerZ = 4f
     private val buildings = mutableListOf<Building>()
+    private val debris = mutableListOf<Debris>()
+    @Volatile private var score = 0
+    private var hitFlash = 0f
     private var program = 0
     private var positionHandle = 0
     private var colorHandle = 0
@@ -30,7 +33,8 @@ class CityRenderer : GLSurfaceView.Renderer {
     private lateinit var sphere: FloatBuffer
     private var sphereCount = 0
 
-    data class Building(val x: Float, val z: Float, val h: Float, val tint: FloatArray, var alive: Boolean = true)
+    data class Building(val x: Float, val z: Float, val h: Float, val tint: FloatArray, var hp: Int = 2) { val alive get() = hp > 0 }
+    data class Debris(var x: Float, var y: Float, var z: Float, val vx: Float, val vy: Float, val vz: Float, val size: Float, val tint: FloatArray, var life: Float = 2.8f)
 
     fun touch(nx: Float, ny: Float, up: Boolean) {
         targetX = (nx.coerceIn(0.05f, 0.95f) - 0.5f) * 17f
@@ -73,8 +77,30 @@ class CityRenderer : GLSurfaceView.Renderer {
         playerZ += (targetZ - playerZ) * 0.055f
         if (smashRequested) {
             val hit = buildings.filter { it.alive }.minByOrNull { hypot(it.x-playerX, it.z-playerZ) }
-            if (hit != null && hypot(hit.x-playerX, hit.z-playerZ) < 4.8f) hit.alive = false
+            if (hit != null && hypot(hit.x-playerX, hit.z-playerZ) < 4.8f) {
+                hit.hp -= 1
+                hitFlash = 0.22f
+                if (!hit.alive) {
+                    score += 100
+                    repeat(18) {
+                        val a = it * 2.399f
+                        debris.add(Debris(hit.x, hit.h * (0.25f + (it % 5) * 0.13f), hit.z,
+                            cos(a) * (1.2f + (it % 3)), 2.0f + (it % 4) * 0.7f,
+                            sin(a) * (1.2f + (it % 4)), 0.18f + (it % 3) * 0.12f,
+                            hit.tint.copyOf()))
+                    }
+                }
+            }
             smashRequested = false
+        }
+        hitFlash = (hitFlash - 0.016f).coerceAtLeast(0f)
+        val iterator = debris.iterator()
+        while (iterator.hasNext()) {
+            val d = iterator.next()
+            d.x += d.vx * 0.016f; d.y += d.vy * 0.016f; d.z += d.vz * 0.016f
+            d.y = (d.y - 0.055f).coerceAtLeast(0.08f)
+            d.life -= 0.016f
+            if (d.life <= 0f) iterator.remove()
         }
         Matrix.setLookAtM(view, 0, playerX + 8.5f, 10.5f, playerZ + 13f, playerX, 0.8f, playerZ, 0f, 1f, 0f)
         Matrix.multiplyMM(vp, 0, projection, 0, view, 0)
@@ -83,21 +109,31 @@ class CityRenderer : GLSurfaceView.Renderer {
         GLES20.glVertexAttribPointer(positionHandle, 3, GLES20.GL_FLOAT, false, 12, cube)
         drawCube(0f, -0.35f, 0f, 24f, 0.45f, 24f, floatArrayOf(0.29f,0.62f,0.34f,1f))
         for (b in buildings) if (b.alive) {
-            drawCube(b.x, b.h/2f, b.z, 1.65f, b.h, 1.65f, b.tint)
+            drawCube(b.x, b.h/2f, b.z, 1.65f, b.h * (b.hp == 1 && hitFlash > 0f ? 0.82f : 1f), 1.65f, b.tint)
             drawCube(b.x, b.h+0.12f, b.z, 1.72f, 0.18f, 1.72f, floatArrayOf(0.22f,0.25f,0.32f,1f))
             for (floor in 0 until (b.h/0.75f).toInt()) {
                 drawCube(b.x, floor*0.75f+0.38f, b.z-0.835f, 0.48f, 0.32f, 0.035f, floatArrayOf(0.95f,0.88f,0.55f,1f))
             }
         }
+        // Scattered building fragments continue to fall after a smash.
+        GLES20.glVertexAttribPointer(positionHandle, 3, GLES20.GL_FLOAT, false, 12, cube)
+        for (d in debris) drawCube(d.x, d.y, d.z, d.size, d.size, d.size, d.tint)
         // Giant original fluffy creature: rounded body, head, ears and paws.
         GLES20.glVertexAttribPointer(positionHandle, 3, GLES20.GL_FLOAT, false, 12, sphere)
+        val fur = floatArrayOf(0.98f,0.72f,0.82f,1f)
         drawSphere(playerX, 1.05f, playerZ, 1.25f, 1.05f, 1.05f, floatArrayOf(0.94f,0.63f,0.76f,1f))
+        for (i in 0 until 12) {
+            val a = i * (2f * PI.toFloat() / 12f)
+            drawSphere(playerX + cos(a)*0.92f, 1.12f + sin(a*2f)*0.36f, playerZ + sin(a)*0.86f,
+                0.28f, 0.30f, 0.28f, fur)
+        }
         drawSphere(playerX, 2.05f, playerZ-0.15f, 0.82f, 0.82f, 0.78f, floatArrayOf(0.98f,0.76f,0.83f,1f))
         drawSphere(playerX-0.57f, 2.72f, playerZ-0.1f, 0.28f, 0.48f, 0.28f, floatArrayOf(0.98f,0.66f,0.76f,1f))
         drawSphere(playerX+0.57f, 2.72f, playerZ-0.1f, 0.28f, 0.48f, 0.28f, floatArrayOf(0.98f,0.66f,0.76f,1f))
         drawSphere(playerX-0.29f, 2.13f, playerZ-0.84f, 0.105f,0.14f,0.08f, floatArrayOf(0.12f,0.10f,0.16f,1f))
         drawSphere(playerX+0.29f, 2.13f, playerZ-0.84f, 0.105f,0.14f,0.08f, floatArrayOf(0.12f,0.10f,0.16f,1f))
         drawSphere(playerX, 1.88f, playerZ-0.9f, 0.13f,0.09f,0.08f, floatArrayOf(0.55f,0.22f,0.34f,1f))
+        // Score is exposed for the HUD in a later UI pass.
         GLES20.glDisableVertexAttribArray(positionHandle)
     }
 
