@@ -19,6 +19,7 @@ class CityRenderer : GLSurfaceView.Renderer {
     private val buildings = mutableListOf<Building>()
     private val debris = mutableListOf<Debris>()
     @Volatile private var score = 0
+    var onScoreChanged: ((Int) -> Unit)? = null
     private var hitFlash = 0f
     private var program = 0
     private var positionHandle = 0
@@ -82,6 +83,7 @@ class CityRenderer : GLSurfaceView.Renderer {
                 hitFlash = 0.22f
                 if (!hit.alive) {
                     score += 100
+                    onScoreChanged?.invoke(score)
                     repeat(18) {
                         val a = it * 2.399f
                         debris.add(Debris(hit.x, hit.h * (0.25f + (it % 5) * 0.13f), hit.z,
