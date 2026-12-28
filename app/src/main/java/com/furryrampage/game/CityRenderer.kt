@@ -74,7 +74,6 @@ class CityRenderer : GLSurfaceView.Renderer {
             buildings.add(Building(x * 3.1f, z * 3.1f, h, colors[seed % colors.size], hp))
         }
     }
-    }
 
     override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
         GLES20.glViewport(0, 0, width, height)
