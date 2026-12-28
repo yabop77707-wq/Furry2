@@ -12,7 +12,7 @@ class MainActivity : Activity() {
     private lateinit var game: GameSurface
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        game = GameSurface()
+        game = GameSurface(this)
         val root = FrameLayout(this)
         root.addView(game)
         val help = TextView(this).apply {
@@ -34,7 +34,7 @@ class MainActivity : Activity() {
 
 private class GameSurface : GLSurfaceView {
     private val gameRenderer: CityRenderer
-    constructor() : super(AppHolder.activity) {
+    constructor(context: android.content.Context) : super(context) {
         setEGLContextClientVersion(2)
         gameRenderer = CityRenderer()
         setRenderer(gameRenderer)
