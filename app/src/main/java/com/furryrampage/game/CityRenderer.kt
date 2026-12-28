@@ -111,7 +111,7 @@ class CityRenderer : GLSurfaceView.Renderer {
         GLES20.glVertexAttribPointer(positionHandle, 3, GLES20.GL_FLOAT, false, 12, cube)
         drawCube(0f, -0.35f, 0f, 24f, 0.45f, 24f, floatArrayOf(0.29f,0.62f,0.34f,1f))
         for (b in buildings) if (b.alive) {
-            drawCube(b.x, b.h/2f, b.z, 1.65f, b.h * (b.hp == 1 && hitFlash > 0f ? 0.82f : 1f), 1.65f, b.tint)
+            drawCube(b.x, b.h/2f, b.z, 1.65f, b.h * (if (b.hp == 1 && hitFlash > 0f) 0.82f else 1f), 1.65f, b.tint)
             drawCube(b.x, b.h+0.12f, b.z, 1.72f, 0.18f, 1.72f, floatArrayOf(0.22f,0.25f,0.32f,1f))
             for (floor in 0 until (b.h/0.75f).toInt()) {
                 drawCube(b.x, floor*0.75f+0.38f, b.z-0.835f, 0.48f, 0.32f, 0.035f, floatArrayOf(0.95f,0.88f,0.55f,1f))
@@ -135,7 +135,7 @@ class CityRenderer : GLSurfaceView.Renderer {
         drawSphere(playerX-0.29f, 2.13f, playerZ-0.84f, 0.105f,0.14f,0.08f, floatArrayOf(0.12f,0.10f,0.16f,1f))
         drawSphere(playerX+0.29f, 2.13f, playerZ-0.84f, 0.105f,0.14f,0.08f, floatArrayOf(0.12f,0.10f,0.16f,1f))
         drawSphere(playerX, 1.88f, playerZ-0.9f, 0.13f,0.09f,0.08f, floatArrayOf(0.55f,0.22f,0.34f,1f))
-        // Score is exposed for the HUD in a later UI pass.
+        // Keep the renderer's score available to the HUD through the score callback.
         GLES20.glDisableVertexAttribArray(positionHandle)
     }
 
