@@ -15,6 +15,18 @@ class MainActivity : Activity() {
         game = GameSurface(this)
         val root = FrameLayout(this)
         root.addView(game)
+        val score = TextView(this).apply {
+            text = "SCORE  000000"
+            textSize = 18f
+            setTextColor(0xFFFFFFFF.toInt())
+            setPadding(22, 16, 22, 16)
+            setBackgroundColor(0x990D1728.toInt())
+        }
+        game.setScoreListener { value -> runOnUiThread { score.text = "SCORE  " + value.toString().padStart(6, '0') } }
+        root.addView(score, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
+            Gravity.TOP or Gravity.START
+        ))
         val help = TextView(this).apply {
             text = "FURRY RAMPAGE   •   DRAG: MOVE   •   TAP: SMASH"
             textSize = 14f
@@ -40,6 +52,7 @@ private class GameSurface : GLSurfaceView {
         setRenderer(gameRenderer)
         renderMode = RENDERMODE_CONTINUOUSLY
     }
+    fun setScoreListener(listener: (Int) -> Unit) { gameRenderer.onScoreChanged = listener }
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.action) {
             MotionEvent.ACTION_DOWN -> { gameRenderer.touch(event.x / width, event.y / height, false); return true }
